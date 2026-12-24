@@ -1,1 +1,19 @@
-Modify this file with a description of your mod.
+Full Map Reveal (Compatible with Calamity) — version 0.1 (early release)
+
+Opens a fully rendered map of the current world on an assignable key: surface, underground and unexplored areas are all drawn, including tiles from other mods such as Calamity. The built-in map is unchanged and still only shows explored areas.
+
+CONTROLS
+- Toggle map: ~ (default, the key below Esc). Rebind any time in Settings > Keybinds > Mods. Do not assign it to the same key as the built-in fullscreen map (M by default) or the two will cancel each other out.
+- Pan: drag with the mouse, or use arrow keys / movement keys / D-pad.
+- Zoom: mouse wheel.
+- Close: Esc, or the map key again.
+- While the map is open the inventory and hotbar are hidden, and the game does not pause (same as the built-in fullscreen map).
+
+HOW IT WORKS
+The world renders in the background in small chunks, nearest to you first (a percentage is shown until rendering completes). The map shows a snapshot: tiles you mine or place while the map is open appear the next time you open it. On very large worlds the first full render takes a few seconds.
+
+LIMITS
+No teleporting from the map and no extra icons or labels yet.
+
+COMPATIBILITY
+Works alongside other mods including Calamity and Infernum (neither is required). Rendering is client-side only: this mod never changes the world and sends nothing over the network. In multiplayer, everyone joining the world needs this mod enabled, as with any tModLoader mod.
