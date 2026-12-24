@@ -1,14 +1,14 @@
 [h1]Full Map Reveal (Compatible with Calamity)[/h1]
 
-[b]Early version (0.1) — Phase 1.[/b] Press the assigned key to open this mod's own fullscreen map screen, with pan, zoom, a player marker, and a tile coordinate readout. The world area is still a placeholder in this release; the fully rendered map showing every tile (including unexplored ones) is the next planned phase.
+[b]Early version (0.1) — Phase 2.[/b] Press the assigned key to open a fully rendered map of the current world: surface, underground, and unexplored areas are all drawn, including tiles from other mods such as Calamity. Rendering happens in the background in small chunks (nearest to you first, with a progress percentage shown), and mined/placed tiles update on the map while it is open.
 
 [b]Controls[/b]
-Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. While the map is open: drag or use the arrow keys to pan, mouse wheel to zoom, Esc or the map key again to close. The game does not pause while the map is open, just like the built-in fullscreen map.
+Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. While the map is open: drag or use the arrow keys to pan, mouse wheel to zoom, Esc or the map key again to close. The inventory cannot be open at the same time as this map, and the game does not pause while it is open, just like the built-in fullscreen map.
 
 [b]Current limits[/b]
 [list]
-[*]World area is a placeholder grid — explored/unexplored tile rendering is not in this release yet.
-[*]No teleporting from the map.
+[*]No teleporting from the map, and no extra icons/labels yet.
+[*]On very large worlds the first full render takes a few seconds in the background; the area around you appears first.
 [/list]
 
-Compatible with other mods, including Calamity and Infernum: rendering is client-side only, this mod does not change the world or send network data, and it works in multiplayer.
+Compatible with other mods, including Calamity and Infernum: rendering is client-side only, this mod does not change the world (your built-in map still only shows explored areas), and it works in multiplayer.

@@ -6,20 +6,22 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
 using ReLogic.Graphics;
+using Terraria.ModLoader;
 using Terraria.UI;
 using CalamityFullMap.Map;
+using CalamityFullMap.Systems;
 
 namespace CalamityFullMap.UI
 {
 	/// <summary>
-	/// Phase 1 map screen: a custom fullscreen screen with a placeholder world area,
-	/// pan/zoom, a player marker, and a hovered-tile coordinate readout.
+	/// Custom map screen (Phases 1–2): pan/zoom, a player marker, a hovered-tile
+	/// coordinate readout, and the rendered world image.
 	///
-	/// The placeholder is intentionally simple — a bordered world rectangle with a
-	/// coarse grid. Phase 2 replaces <see cref="Draw"/>s placeholder fill with cached
-	/// per-tile images (<c>WorldMapCache</c>); the camera model here (top-left tile plus
-	/// zoom) is deliberately the same one Phase 2 will draw those images through, so
-	/// Phase 2 should not need to change the pan/zoom code.
+	/// The world image itself comes from <see cref="WorldMapCache"/> (Phase 2): cached
+	/// per-tile chunk images covering **every** tile, explored or not. This screen
+	/// draws a simple placeholder (bordered rectangle with a coarse grid) underneath
+	/// while chunks are still rendering; each finished chunk draws over it. The camera
+	/// model here (top-left tile plus zoom) is the same one the cache draws through.
 	///
 	/// Camera model: <c>_topLeftTile</c> is the world tile shown at the screen's
 	/// top-left corner, and <c>_zoom</c> is screen pixels per tile. Conversion:
@@ -46,6 +48,7 @@ namespace CalamityFullMap.UI
 		private Vector2 _dragStartMouse;
 		private Vector2 _dragStartTopLeft;
 
+		private bool _loggedMarkerOnce;
 		private int _worldId = int.MinValue;
 		private int _worldTilesX;
 		private int _worldTilesY;
@@ -82,6 +85,15 @@ namespace CalamityFullMap.UI
 			{
 				MapPresenter.CloseFromAutoCondition();
 				return;
+			}
+
+			// The inventory is never open at the same time as this screen. Esc is handled
+			// below (it closes the map); anything else that opens the inventory while
+			// the map is open is undone here, every update, for as long as it is open.
+			if (Main.playerInventory)
+			{
+				Main.playerInventory = false;
+				player.releaseInventory = false;
 			}
 
 			// Esc / inventory key: close this map instead of opening the inventory
@@ -125,16 +137,18 @@ namespace CalamityFullMap.UI
 			// Screen background.
 			DrawFilledRect(spriteBatch, new Rectangle(0, 0, (int)viewSize.X, (int)viewSize.Y), new Color(8, 10, 16, 242));
 
-			// Placeholder world area (replaced by rendered tile images in Phase 2).
+			// Placeholder world area underneath, then the rendered tile chunks over it
+			// (unrendered chunks draw as placeholders inside the cache, so progress
+			// shows as solid regions replacing the grid).
 			Rectangle worldRect = WorldScreenRect();
 			DrawFilledRect(spriteBatch, worldRect, new Color(38, 46, 58, 255));
 			DrawPlaceholderGrid(spriteBatch, worldRect);
+			ModContent.GetInstance<MapUISystem>()?.Cache?.DrawVisibleChunks(spriteBatch, _topLeftTile, _zoom, viewSize);
 			DrawBorder(spriteBatch, worldRect, Color.White, 2);
 
 			Player player = Main.LocalPlayer;
 			if (player != null)
 			{
-				DrawHoveredTileOutline(spriteBatch);
 				DrawPlayerMarker(spriteBatch, player);
 			}
 
@@ -384,57 +398,31 @@ namespace CalamityFullMap.UI
 			}
 		}
 
-		private void DrawHoveredTileOutline(SpriteBatch spriteBatch)
-		{
-			Vector2 hoveredTileFloat = ScreenToWorldTile(Main.MouseScreen);
-			int tileX = (int)hoveredTileFloat.X;
-			int tileY = (int)hoveredTileFloat.Y;
-
-			if (tileX < 0 || tileY < 0 || tileX >= Main.maxTilesX || tileY >= Main.maxTilesY)
-			{
-				return;
-			}
-
-			Vector2 topLeft = WorldTileToScreen(new Vector2(tileX, tileY));
-			int size = System.Math.Max(1, (int)System.Math.Round(_zoom));
-			Rectangle tileRect = new Rectangle((int)topLeft.X, (int)topLeft.Y, size, size);
-			DrawBorder(spriteBatch, tileRect, Color.Yellow, 1);
-		}
-
 		private void DrawPlayerMarker(SpriteBatch spriteBatch, Player player)
 		{
+			// Deliberately unobtrusive: a small axis-aligned square dot (white with a
+			// red centre), sized relative to the current zoom so it never becomes a
+			// large shape pointing at the player. No label — the exact player tile is
+			// shown in the bottom-left text instead.
 			Vector2 screenPosition = WorldTileToScreen(PlayerTilePosition(player));
-			Texture2D pixel = TextureAssets.MagicPixel.Value;
+			int outerSize = (int)System.Math.Clamp(_zoom * 2f, 4f, 10f);
 
-			// White diamond under a yellow diamond, rotated squares scaled from the
-			// one-pixel texture, so the marker stays visible at any zoom.
-			DrawMarkerDiamond(spriteBatch, pixel, screenPosition, 14f, Color.White);
-			DrawMarkerDiamond(spriteBatch, pixel, screenPosition, 9f, Color.Yellow);
-
-			string name = player.name;
-			if (!string.IsNullOrEmpty(name))
+			if (!_loggedMarkerOnce)
 			{
-				Vector2 fontSize = FontAssets.MouseText.Value.MeasureString(name);
-				DrawString(
-					spriteBatch,
-					name,
-					screenPosition + new Vector2(-fontSize.X / 2f, -26f),
-					Color.White);
+				_loggedMarkerOnce = true;
+				ModLoader.GetMod("CalamityFullMap")?.Logger.Debug(
+					$"Player marker drawn once: screenPos={screenPosition}, zoom={_zoom:F3}, outerSize={outerSize}px (axis-aligned square, no rotation).");
 			}
-		}
+			int innerSize = System.Math.Max(2, outerSize / 2);
 
-		private static void DrawMarkerDiamond(SpriteBatch spriteBatch, Texture2D pixel, Vector2 centre, float size, Color color)
-		{
-			spriteBatch.Draw(
-				pixel,
-				centre,
-				null,
-				color,
-				MathHelper.PiOver4,
-				new Vector2(0.5f, 0.5f),
-				new Vector2(size, size),
-				SpriteEffects.None,
-				0f);
+			DrawFilledRect(
+				spriteBatch,
+				new Rectangle((int)screenPosition.X - outerSize / 2, (int)screenPosition.Y - outerSize / 2, outerSize, outerSize),
+				Color.White);
+			DrawFilledRect(
+				spriteBatch,
+				new Rectangle((int)screenPosition.X - innerSize / 2, (int)screenPosition.Y - innerSize / 2, innerSize, innerSize),
+				Color.Red);
 		}
 
 		private void DrawText(SpriteBatch spriteBatch)
@@ -442,6 +430,13 @@ namespace CalamityFullMap.UI
 			DrawString(spriteBatch, Language.GetTextValue("Mods.CalamityFullMap.UI.Title"), new Vector2(16f, 14f), Color.White);
 			DrawString(spriteBatch, Language.GetTextValue("Mods.CalamityFullMap.UI.PlaceholderNote"), new Vector2(16f, 38f), Color.LightGray);
 			DrawString(spriteBatch, Language.GetTextValue("Mods.CalamityFullMap.UI.ControlsHint"), new Vector2(16f, 62f), Color.Gray);
+
+			WorldMapCache cache = ModContent.GetInstance<MapUISystem>()?.Cache;
+			if (cache != null && !cache.IsComplete)
+			{
+				int percent = (int)(cache.RenderProgress * 100f);
+				DrawString(spriteBatch, Language.GetTextValue("Mods.CalamityFullMap.UI.RenderingMap", percent), new Vector2(16f, 86f), Color.LightGray);
+			}
 
 			Player player = Main.LocalPlayer;
 			if (player != null)
@@ -459,7 +454,7 @@ namespace CalamityFullMap.UI
 				spriteBatch,
 				Language.GetTextValue("Mods.CalamityFullMap.UI.CoordinatesHover", (int)hoveredTile.X, (int)hoveredTile.Y),
 				new Vector2(16f, ViewportSize.Y - 24f),
-				Color.Yellow);
+				Color.White);
 		}
 
 		// FontAssets.MouseText is a ReLogic DynamicSpriteFont, which is drawn through

@@ -9,16 +9,17 @@ namespace CalamityFullMap.Map
 	/// <summary>
 	/// The single place that decides how the map is shown or hidden.
 	///
-	/// Phase 0 showed the game's built-in fullscreen map. Phase 1 shows this mod's own
-	/// <c>UI.FullWorldMapUIState</c> screen instead (placeholder world area for now;
-	/// Phase 2 draws the real rendered tiles through the same screen).
+	/// Phase 0 showed the game's built-in fullscreen map. Phase 1 showed this mod's
+	/// own <c>UI.FullWorldMapUIState</c> screen with a placeholder world area; Phase 2
+	/// draws the real rendered tiles through that same screen and camera.
 	/// <c>Systems.MapToggleSystem</c> only calls <see cref="Toggle"/>, so it did not
-	/// need to change for this swap, and will not need to change in Phase 2 either.
+	/// need to change for either swap.
 	///
 	/// Unlike Phase 0, the custom screen renders independently of the player's
-	/// built-in “Map Enabled” setting (<c>Main.mapEnabled</c>), and opening it does not
-	/// close the player's inventory — the input guards in
-	/// <c>Systems.MapToggleSystem</c> remain responsible for when toggling is allowed.
+	/// built-in “Map Enabled” setting (<c>Main.mapEnabled</c>). The inventory is never
+	/// open at the same time as this screen: opening the map closes it, the screen
+	/// forces it closed every update while open, and Esc closes the map instead of
+	/// opening the inventory (see <c>UI.FullWorldMapUIState.Update</c>).
 	/// </summary>
 	public static class MapPresenter
 	{
@@ -51,9 +52,20 @@ namespace CalamityFullMap.Map
 				return;
 			}
 
+			// Snapshot semantics: the cache refreshes in the background while this
+			// screen is closed; opening presents that snapshot frozen. Tiles changed
+			// while the map is open appear on the next open, never live, so the
+			// displayed image cannot flicker or change under the player.
+
 			// Replace the built-in fullscreen map if it happens to be open, rather
-			// than leaving both maps up at once.
+			// than leaving both maps up at once, and close the inventory: the two are
+			// never open together with this screen.
 			Main.mapFullscreen = false;
+			Main.playerInventory = false;
+			if (Main.LocalPlayer != null)
+			{
+				Main.LocalPlayer.releaseInventory = false;
+			}
 
 			uiSystem.Show();
 			IsOpen = true;
