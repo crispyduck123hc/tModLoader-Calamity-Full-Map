@@ -1,19 +1,7 @@
-Full Map Reveal (Compatible with Calamity) — version 0.1 (early release)
+I got tired of opening the in-game map and seeing mostly black where I had not walked yet, so I made this: press the key below Esc (the ` key, rebindable in Settings > Keybinds) and the whole world appears at once — surface, caves, the underworld, the lot, including chunks of the map you have never visited. Calamity and Infernum terrain renders too, in the colours those mods registered for their own tiles, because the colours are taken from the game's own map system rather than from a lookup table I would have to maintain.
 
-Opens a fully rendered map of the current world on an assignable key: surface, underground and unexplored areas are all drawn, including tiles from other mods such as Calamity. The built-in map is unchanged and still only shows explored areas.
+Drag to look around, scroll to zoom, arrow keys work as well. The picture intentionally does not update live while it is on screen: I froze it as a snapshot after early versions flickered whenever tiles changed underneath, so anything you mine or build with the map open shows up next time you open it. Rendering itself happens quietly in the background in 256-tile squares, your surroundings first, which is why a brand-new large world may take a few seconds to finish and shows a percentage meanwhile.
 
-CONTROLS
-- Toggle map: ~ (default, the key below Esc). Rebind any time in Settings > Keybinds > Mods. Do not assign it to the same key as the built-in fullscreen map (M by default) or the two will cancel each other out.
-- Pan: drag with the mouse, or use arrow keys / movement keys / D-pad.
-- Zoom: mouse wheel.
-- Close: Esc, or the map key again.
-- While the map is open the inventory and hotbar are hidden, and the game does not pause (same as the built-in fullscreen map).
+While the map is up your hotbar and inventory stay out of the way, Esc closes it instead of opening your bags, and the world keeps running (no pausing — death while planning a route is still possible). The ordinary map key (M) is untouched and still only reveals where you have actually been; this one simply stops pretending the rest of the world is empty. No teleporting, no markers for NPCs or chests yet.
 
-HOW IT WORKS
-The world renders in the background in small chunks, nearest to you first (a percentage is shown until rendering completes). The map shows a snapshot: tiles you mine or place while the map is open appear the next time you open it. On very large worlds the first full render takes a few seconds.
-
-LIMITS
-No teleporting from the map and no extra icons or labels yet.
-
-COMPATIBILITY
-Works alongside other mods including Calamity and Infernum (neither is required). Rendering is client-side only: this mod never changes the world and sends nothing over the network. In multiplayer, everyone joining the world needs this mod enabled, as with any tModLoader mod.
+It only draws pixels on your own screen: it never edits a tile, never writes to the saved explored-map data, and sends nothing in multiplayer (everyone in the session still needs the mod enabled, as always with tModLoader). Version 0.1, made for testing with friends first.
