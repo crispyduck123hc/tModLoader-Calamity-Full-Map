@@ -1,35 +1,35 @@
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
+using Terraria.ModLoader;
+using CalamityFullMap.Systems;
 
 namespace CalamityFullMap.Map
 {
 	/// <summary>
 	/// The single place that decides how the map is shown or hidden.
 	///
-	/// Phase 0 implementation: open and close the game's built-in fullscreen map.
-	/// Phase 1 will replace the bodies of these methods with showing/hiding this
-	/// mod's own <c>FullWorldMapUIState</c> instead. <c>Systems.MapToggleSystem</c>
-	/// only calls <see cref="Toggle"/>, so it will not need to change when that happens.
+	/// Phase 0 showed the game's built-in fullscreen map. Phase 1 shows this mod's own
+	/// <c>UI.FullWorldMapUIState</c> screen instead (placeholder world area for now;
+	/// Phase 2 draws the real rendered tiles through the same screen).
+	/// <c>Systems.MapToggleSystem</c> only calls <see cref="Toggle"/>, so it did not
+	/// need to change for this swap, and will not need to change in Phase 2 either.
 	///
-	/// Note on the built-in map fields (checked against the installed tModLoader):
-	/// <see cref="Main.mapFullscreen"/> is the open/closed state of the fullscreen map.
-	/// <see cref="Main.mapEnabled"/> is <em>not</em> the open state — it is the player's
-	/// "Map Enabled" setting, and the built-in map draws nothing while it is off.
-	/// <see cref="Player.TryOpeningFullscreenMap"/> respects that setting and also does
-	/// the rest of the vanilla open steps (closes inventory and NPC dialogue, resets the
-	/// map zoom, plays the open sound), so opening reuses it instead of setting fields
-	/// by hand.
+	/// Unlike Phase 0, the custom screen renders independently of the player's
+	/// built-in “Map Enabled” setting (<c>Main.mapEnabled</c>), and opening it does not
+	/// close the player's inventory — the input guards in
+	/// <c>Systems.MapToggleSystem</c> remain responsible for when toggling is allowed.
 	/// </summary>
 	public static class MapPresenter
 	{
 		/// <summary>
-		/// Whether the map is currently open. Derived from the game's own state rather
-		/// than tracked separately, so closing the map any other way — the inventory
-		/// key/Esc, the map's own close button, opening inventory, dying, leaving the
-		/// world — is picked up automatically with nothing to stay in sync.
+		/// Whether the custom map screen is currently open. Tracked here rather than
+		/// read from the game (the game has no state for this screen), and kept in
+		/// sync by every close path: the toggle key, Esc, and the automatic closes in
+		/// <c>UI.FullWorldMapUIState</c> / <c>Systems.MapUISystem</c>, which all call
+		/// <see cref="Close"/> or <see cref="CloseFromAutoCondition"/>.
 		/// </summary>
-		public static bool IsOpen => Main.mapFullscreen;
+		public static bool IsOpen { get; private set; }
 
 		public static void Toggle()
 		{
@@ -45,18 +45,47 @@ namespace CalamityFullMap.Map
 
 		public static void Open()
 		{
-			// No-op if the player has turned the built-in map off in their settings
-			// (Main.mapEnabled == false). That matches the built-in M key's behaviour
-			// for Phase 0; from Phase 1 the custom screen renders independently of
-			// that setting.
-			Main.LocalPlayer.TryOpeningFullscreenMap();
+			MapUISystem uiSystem = ModContent.GetInstance<MapUISystem>();
+			if (uiSystem == null)
+			{
+				return;
+			}
+
+			// Replace the built-in fullscreen map if it happens to be open, rather
+			// than leaving both maps up at once.
+			Main.mapFullscreen = false;
+
+			uiSystem.Show();
+			IsOpen = true;
+			SoundEngine.PlaySound(SoundID.MenuOpen);
 		}
 
 		public static void Close()
 		{
-			// Same close sound the game plays when its own map key closes the map.
-			SoundEngine.PlaySound(SoundID.MenuClose);
-			Main.mapFullscreen = false;
+			CloseInternal(playSound: true);
+		}
+
+		/// <summary>
+		/// Close because the situation ended (death, leaving the world, another menu
+		/// opened) rather than because the player asked to close the map, so no close
+		/// sound is played.
+		/// </summary>
+		internal static void CloseFromAutoCondition()
+		{
+			CloseInternal(playSound: false);
+		}
+
+		private static void CloseInternal(bool playSound)
+		{
+			bool wasOpen = IsOpen;
+
+			ModContent.GetInstance<MapUISystem>()?.Hide();
+			IsOpen = false;
+
+			if (wasOpen && playSound)
+			{
+				SoundEngine.PlaySound(SoundID.MenuClose);
+			}
 		}
 	}
 }

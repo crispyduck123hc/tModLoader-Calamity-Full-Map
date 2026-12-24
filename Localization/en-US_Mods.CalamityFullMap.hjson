@@ -1,5 +1,11 @@
 Keybinds.ShowFullWorldMap.DisplayName: Show Full World Map
 
+UI.Title: Full World Map
+UI.PlaceholderNote: Placeholder screen (Phase 1) - full tile rendering arrives in Phase 2
+UI.ControlsHint: Drag or arrow keys to pan - Mouse wheel to zoom - Esc or the map key to close
+UI.CoordinatesPlayer: Player tile: {0}, {1}
+UI.CoordinatesHover: Hovered tile: {0}, {1}
+
 Items: {
 	TutorialSword: {
 		DisplayName: MY Tutorial Sword

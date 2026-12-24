@@ -1,14 +1,14 @@
 [h1]Full Map Reveal (Compatible with Calamity)[/h1]
 
-[b]Early version (0.1) — Phase 0 spike.[/b] This release proves the core interaction only: press the assigned key and the game's built-in fullscreen map opens; press it again (or Esc) to close.
+[b]Early version (0.1) — Phase 1.[/b] Press the assigned key to open this mod's own fullscreen map screen, with pan, zoom, a player marker, and a tile coordinate readout. The world area is still a placeholder in this release; the fully rendered map showing every tile (including unexplored ones) is the next planned phase.
 
 [b]Controls[/b]
-Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. If you have turned the built-in map off in Settings, this early version respects that setting and will not open.
+Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. While the map is open: drag or use the arrow keys to pan, mouse wheel to zoom, Esc or the map key again to close. The game does not pause while the map is open, just like the built-in fullscreen map.
 
 [b]Current limits[/b]
 [list]
-[*]Shows only areas you have already explored, like the built-in map.
-[*]No custom full-world rendering yet — that is the next planned phase.
+[*]World area is a placeholder grid — explored/unexplored tile rendering is not in this release yet.
+[*]No teleporting from the map.
 [/list]
 
-Compatible with other mods, including Calamity and Infernum: this version only opens the game's own map screen, so modded tiles and markers shown by the game appear as usual. It runs client-side only and does not change the world or send any network data.
+Compatible with other mods, including Calamity and Infernum: rendering is client-side only, this mod does not change the world or send network data, and it works in multiplayer.
