@@ -9,9 +9,3 @@ UI: {
 	CoordinatesHover: Hovered tile: {0}, {1}
 }
 
-Items: {
-	TutorialSword: {
-		DisplayName: MY Tutorial Sword
-		Tooltip: my first sword
-	}
-}

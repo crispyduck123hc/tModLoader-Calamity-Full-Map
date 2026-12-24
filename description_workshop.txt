@@ -1,6 +1,6 @@
 [h1]Full Map Reveal (Compatible with Calamity)[/h1]
 
-[b]Early version (0.1) — Phase 2.[/b] Press the assigned key to open a fully rendered map of the current world: surface, underground, and unexplored areas are all drawn, including tiles from other mods such as Calamity. Rendering happens in the background in small chunks (nearest to you first, with a progress percentage shown), and mined/placed tiles update on the map while it is open.
+[b]Early version (0.1) — Phase 2.[/b] Press the assigned key to open a fully rendered map of the current world: surface, underground, and unexplored areas are all drawn, including tiles from other mods such as Calamity. Rendering happens in the background in small chunks (nearest to you first, with a progress percentage shown). The map shows a snapshot: changes you make while it is open appear the next time you open it.
 
 [b]Controls[/b]
 Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. While the map is open: drag or use the arrow keys to pan, mouse wheel to zoom, Esc or the map key again to close. The inventory cannot be open at the same time as this map, and the game does not pause while it is open, just like the built-in fullscreen map.
