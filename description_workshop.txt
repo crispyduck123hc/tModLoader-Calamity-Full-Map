@@ -1,1 +1,14 @@
-This description will show up on the steam page, check out https://steamcommunity.com/comment/Guide/formattinghelp.
+[h1]Full Map Reveal (Compatible with Calamity)[/h1]
+
+[b]Early version (0.1) — Phase 0 spike.[/b] This release proves the core interaction only: press the assigned key and the game's built-in fullscreen map opens; press it again (or Esc) to close.
+
+[b]Controls[/b]
+Press [b]~[/b] (the key below Esc, default) to toggle the map. Rebind it any time in Settings → Keybinds → Mods. Please do not assign it to the same key as the built-in fullscreen map (M by default) — both would toggle at once and cancel out. If you have turned the built-in map off in Settings, this early version respects that setting and will not open.
+
+[b]Current limits[/b]
+[list]
+[*]Shows only areas you have already explored, like the built-in map.
+[*]No custom full-world rendering yet — that is the next planned phase.
+[/list]
+
+Compatible with other mods, including Calamity and Infernum: this version only opens the game's own map screen, so modded tiles and markers shown by the game appear as usual. It runs client-side only and does not change the world or send any network data.
