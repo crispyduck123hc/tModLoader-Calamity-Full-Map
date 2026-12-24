@@ -4,6 +4,13 @@ using Terraria.ModLoader;
 namespace CalamityFullMap
 {
 	// Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
+	//
+	// NAMES FROZEN for Steam Workshop release: the internal name "CalamityFullMap"
+	// (this class/namespace, the .csproj and folder name, and the
+	// en-US_Mods.CalamityFullMap localisation prefix) must never change after
+	// publishing, or Workshop updates and saved config/data associations break.
+	// The displayed title in build.txt ("Full Map Reveal (Compatible with
+	// Calamity)") is the Workshop-facing name and is likewise final for 0.1.
 	public class CalamityFullMap : Mod
 	{
 		/// <summary>
