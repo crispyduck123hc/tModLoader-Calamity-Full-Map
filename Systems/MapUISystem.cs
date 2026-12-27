@@ -66,6 +66,19 @@ namespace CalamityFullMap.Systems
 
 		public override void UpdateUI(GameTime gameTime)
 		{
+			// Heal any open-state desync immediately: if the presenter thinks the map
+			// is open but no screen is active (or vice versa), close cleanly. Without
+			// this, a stuck IsOpen=true would keep the hotbar layer (and the screen's
+			// inventory lock) suppressed indefinitely, looking like a broken UI.
+			if (MapPresenter.IsOpen && _userInterface.CurrentState == null)
+			{
+				MapPresenter.CloseFromAutoCondition();
+			}
+			else if (!MapPresenter.IsOpen && _userInterface.CurrentState != null)
+			{
+				MapPresenter.CloseFromAutoCondition();
+			}
+
 			Cache?.UpdateWork(MapPresenter.IsOpen);
 
 			if (MapPresenter.IsOpen)
