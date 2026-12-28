@@ -20,31 +20,42 @@ namespace CalamityFullMap.Map
 		/// <summary>Diagnostic: called when the map screen opens. Logs the snapshot state.</summary>
 		public void NotifyMapOpened()
 		{
-			_mapOpenedTimestamp = Stopwatch.GetTimestamp();
-			_lastHeartbeatTimestamp = _mapOpenedTimestamp;
+			_log.MapOpenedTimestamp = Stopwatch.GetTimestamp();
+			_log.LastHeartbeatTimestamp = _log.MapOpenedTimestamp;
 
 			_logger?.Info(
 				$"World map OPENED: {_renderedCount}/{_chunks.Length} chunks rendered " +
-				$"(total rendered this world: {_totalRenderedCount}, invalidated: {_totalInvalidatedCount}, " +
-				$"invalidated while open: {_invalidatedWhileOpenCount}).");
+				$"(total rendered this world: {_log.TotalRenderedCount}, invalidated: {_log.TotalInvalidatedCount}, " +
+				$"invalidated while open: {_log.InvalidatedWhileOpenCount}).");
 		}
 		/// <summary>Diagnostic: called when the map screen closes. Logs how long it was open and what changed meanwhile.</summary>
 		public void NotifyMapClosed()
 		{
-			if (_mapOpenedTimestamp == 0)
+			if (_log.MapOpenedTimestamp == 0)
 			{
 				return;
 			}
 
-			double openSeconds = (double)(Stopwatch.GetTimestamp() - _mapOpenedTimestamp) / Stopwatch.Frequency;
-			_mapOpenedTimestamp = 0;
+			double openSeconds = (double)(Stopwatch.GetTimestamp() - _log.MapOpenedTimestamp) / Stopwatch.Frequency;
+			_log.MapOpenedTimestamp = 0;
 
 			_logger?.Info(
 				$"World map CLOSED after {openSeconds:F1}s: {_renderedCount}/{_chunks.Length} chunks rendered, " +
-				$"{_renderedWhileOpenCount} chunks rendered while open, {_invalidatedWhileOpenCount} invalidations while open (must be 0). " +
-				$"Totals this world: rendered={_totalRenderedCount}, invalidated={_totalInvalidatedCount}.");
-			_renderedWhileOpenCount = 0;
+				$"{_log.RenderedWhileOpenCount} chunks rendered while open, {_log.InvalidatedWhileOpenCount} invalidations while open (must be 0). " +
+				$"Totals this world: rendered={_log.TotalRenderedCount}, invalidated={_log.TotalInvalidatedCount}.");
+			_log.RenderedWhileOpenCount = 0;
 		}
+		/// <summary>Diagnostic: logged once when a new world grid is built (called from RebuildGridForCurrentWorld).</summary>
+		private void LogGridBuilt()
+		{
+			_logger?.Info(
+				$"World map cache grid built for '{_worldName}' ({_worldTilesX}x{_worldTilesY} tiles, {_chunks.Length} chunks, " +
+				$"main thread captured: {_mainThreadId}, netMode: {Main.netMode}, dedServ: {Main.dedServ}, " +
+				$"isListeningServerInProcess: {Netplay.IsListening}). " +
+				"isListeningServerInProcess=true means Host & Play (server also runs in this process); " +
+				"the client tile copy may still only contain sections synced around players - compare tile-density samples.");
+		}
+
 		/// <summary>
 		/// Diagnostic heartbeat, at most once every 5 seconds while in a world. Reading
 		/// a run of these distinguishes the flicker causes: "rendered while open"
@@ -55,12 +66,12 @@ namespace CalamityFullMap.Map
 		private void LogHeartbeatIfDue(bool mapIsOpen)
 		{
 			long now = Stopwatch.GetTimestamp();
-			if (_lastHeartbeatTimestamp != 0 && now - _lastHeartbeatTimestamp < Stopwatch.Frequency * 5)
+			if (_log.LastHeartbeatTimestamp != 0 && now - _log.LastHeartbeatTimestamp < Stopwatch.Frequency * 5)
 			{
 				return;
 			}
 
-			_lastHeartbeatTimestamp = now;
+			_log.LastHeartbeatTimestamp = now;
 
 			int quarantinedCount = 0;
 			foreach (MapChunk chunk in _chunks)
@@ -73,26 +84,26 @@ namespace CalamityFullMap.Map
 
 			_logger?.Info(
 				$"World map heartbeat (open={mapIsOpen}): rendered {_renderedCount}/{_chunks.Length}, " +
-				$"missing={_chunks.Length - _renderedCount}, renderedWhileOpen total={_renderedWhileOpenCount}, " +
-				$"invalidations since last heartbeat={_invalidationsSinceHeartbeat}, total invalidated={_totalInvalidatedCount}, " +
-				$"invalidatedWhileOpen={_invalidatedWhileOpenCount}, quarantined chunks={quarantinedCount}.");
-			_invalidationsSinceHeartbeat = 0;
+				$"missing={_chunks.Length - _renderedCount}, renderedWhileOpen total={_log.RenderedWhileOpenCount}, " +
+				$"invalidations since last heartbeat={_log.InvalidationsSinceHeartbeat}, total invalidated={_log.TotalInvalidatedCount}, " +
+				$"invalidatedWhileOpen={_log.InvalidatedWhileOpenCount}, quarantined chunks={quarantinedCount}.");
+			_log.InvalidationsSinceHeartbeat = 0;
 		}
 		private void LogBuildCompletionOnce()
 		{
-			if (_buildCompletionLogged)
+			if (_log.BuildCompletionLogged)
 			{
 				return;
 			}
 
-			_buildCompletionLogged = true;
+			_log.BuildCompletionLogged = true;
 
 			if (_logger == null)
 			{
 				return;
 			}
 
-			double elapsedSeconds = (double)(Stopwatch.GetTimestamp() - _buildStartTimestamp) / Stopwatch.Frequency;
+			double elapsedSeconds = (double)(Stopwatch.GetTimestamp() - _log.BuildStartTimestamp) / Stopwatch.Frequency;
 			_logger.Info(
 				$"Full world map rendered: {_worldTilesX * _worldTilesY:N0} tiles " +
 				$"({_chunks.Length} chunks) in {elapsedSeconds:F2}s of spread-out rendering work.");

@@ -100,11 +100,11 @@ namespace CalamityFullMap.Map
 				_renderedCount++;
 			}
 
-			_totalRenderedCount++;
+			_log.TotalRenderedCount++;
 
 			if (MapPresenter.IsOpen)
 			{
-				_renderedWhileOpenCount++;
+				_log.RenderedWhileOpenCount++;
 				_logger?.Debug(
 					$"Rendered chunk ({chunk.TileX}, {chunk.TileY}) WHILE OPEN: {_renderedCount}/{_chunks.Length} rendered.");
 			}

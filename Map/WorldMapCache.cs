@@ -71,52 +71,23 @@ namespace CalamityFullMap.Map
 		private int _worldTilesX;
 		private int _worldTilesY;
 
-		private long _buildStartTimestamp;
-		private bool _buildCompletionLogged;
-		private int _invalidationLogCount;
-
-		// Diagnostic counters (see NotifyMapOpened/LogHeartbeatIfDue). They exist to
-		// distinguish the possible causes of visible flicker from the log alone:
-		// pop-in of never-rendered chunks, background invalidation, or (should be
-		// impossible now) invalidation while the map is open.
-		private int _totalRenderedCount;
-		private int _totalInvalidatedCount;
-		private int _invalidatedWhileOpenCount;
-		private int _renderedWhileOpenCount;
-		private int _invalidationsSinceHeartbeat;
-		private long _lastHeartbeatTimestamp;
-		private long _mapOpenedTimestamp;
-
-		// Texture creation/disposal are graphics operations and may only run on the
-		// game's main thread. World load/unload hooks can run on a background loading
-		// thread, so lifecycle requests arriving there are deferred (flags below) and
-		// applied by UpdateWork on the main thread instead.
-		private int _mainThreadId; // 0 until captured on the first main-thread call
-		private bool _pendingInvalidate;
+		// Diagnostic-only counters/timestamps (open/close, heartbeat, completion,
+		// invalidation counts). They exist to distinguish the possible causes of
+		// visible flicker from the log alone. Kept together in CacheLogState
+		// (Map/Cache/Logging/) so the core state above stays lifecycle/rendering only.
+		// NOTE: _mainThreadId / _pendingInvalidate are NOT logging state - they gate
+		// texture work to the main thread - and live in Cache/ThreadContext.cs.
+		private readonly CacheLogState _log = new();
 
 		public WorldMapCache(ILog logger)
 		{
 			_logger = logger;
 			_resolver = new TileColorResolver(new CompatLayer());
-			// _mainThreadId deliberately NOT captured here: whichever thread happens
-			// to construct this cache during mod load is not guaranteed to be the
-			// game's main thread. It is captured on the first UpdateWork/DrawVisible-
-			// Chunks call instead — those run on the main thread by definition (game
-			// update and draw). Until captured, IsMainThread is false and lifecycle
-			// requests are deferred, which is the safe direction.
+			// Main-thread id deliberately NOT captured here (see Cache/ThreadContext.cs):
+			// it is captured on the first UpdateWork/DrawVisibleChunks call instead.
 		}
 
-		private bool IsMainThread => _mainThreadId != 0 && Environment.CurrentManagedThreadId == _mainThreadId;
-
-		private void CaptureMainThreadIfNeeded()
-		{
-			if (_mainThreadId == 0)
-			{
-				_mainThreadId = Environment.CurrentManagedThreadId;
-			}
-		}
-
-		/// <summary>Fraction of chunks rendered for the current world, 0–1.</summary>
+		/// <summary>Fraction of chunks rendered for the current world, 0–1. Displayed by map</summary>
 		public float RenderProgress => _chunks.Length == 0
 			? 1f
 			: (float)_renderedCount / _chunks.Length;
@@ -132,7 +103,13 @@ namespace CalamityFullMap.Map
 		{
 			if (!IsMainThread)
 			{
-				_pendingInvalidate = false;
+				// Defer to the next main-thread UpdateWork call: reading world identity
+				// here could observe a half-loaded world (new id with old sizes), and
+				// disposing textures is illegal off the main thread. Any pending
+				// invalidation stays pending for UpdateWork to apply. (Calling
+				// InvalidateWorld() here would also be wrong semantically: this method
+				// cannot yet tell whether the world changed, stayed the same, or went
+				// away - the main-thread identity check below decides that.)
 				return;
 			}
 
@@ -145,7 +122,7 @@ namespace CalamityFullMap.Map
 
 				return;
 			}
-
+			// on first load, this will be false. RebuildGridForCurrentWorld will be called.
 			bool sameWorld = _hasWorld
 				&& Main.worldID == _worldId
 				&& Main.maxTilesX == _worldTilesX
@@ -223,7 +200,7 @@ namespace CalamityFullMap.Map
 					break;
 				}
 
-				CheckNextChunkChecksum();
+				CheckNextChunkChecksum(); // disposes invalid chunks
 			}
 		}
 
@@ -248,7 +225,7 @@ namespace CalamityFullMap.Map
 			_renderedCount = 0;
 			_checksumCursor = 0;
 			_hasWorld = false;
-			_buildCompletionLogged = false;
+			_log.BuildCompletionLogged = false;
 		}
 
 		private static bool IsInClientWorld()
@@ -290,24 +267,10 @@ namespace CalamityFullMap.Map
 
 			_renderedCount = 0;
 			_checksumCursor = 0;
-			_invalidationLogCount = 0;
-			_totalRenderedCount = 0;
-			_totalInvalidatedCount = 0;
-			_invalidatedWhileOpenCount = 0;
-			_renderedWhileOpenCount = 0;
-			_invalidationsSinceHeartbeat = 0;
-			_lastHeartbeatTimestamp = Stopwatch.GetTimestamp();
-			_mapOpenedTimestamp = 0;
+			_log.ResetForNewWorld(Stopwatch.GetTimestamp());
 			_hasWorld = true;
-			_buildCompletionLogged = false;
-			_buildStartTimestamp = Stopwatch.GetTimestamp();
 
-			_logger?.Info(
-				$"World map cache grid built for '{_worldName}' ({_worldTilesX}x{_worldTilesY} tiles, {_chunks.Length} chunks, " +
-				$"main thread captured: {_mainThreadId}, netMode: {Main.netMode}, dedServ: {Main.dedServ}, " +
-				$"isListeningServerInProcess: {Netplay.IsListening}). " +
-				"isListeningServerInProcess=true means Host & Play (server also runs in this process); " +
-				"the client tile copy may still only contain sections synced around players - compare tile-density samples.");
+			LogGridBuilt();
 
 			// The player may already be mid-visit (world just loaded); rendering starts
 			// on the next UpdateWork call, nearest the player first.

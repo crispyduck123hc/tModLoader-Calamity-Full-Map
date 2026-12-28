@@ -63,29 +63,29 @@ namespace CalamityFullMap.Map
 			}
 
 			chunk.LastInvalidatedTimestamp = now;
-			_totalInvalidatedCount++;
-			_invalidationsSinceHeartbeat++;
+			_log.TotalInvalidatedCount++;
+			_log.InvalidationsSinceHeartbeat++;
 
 			if (MapPresenter.IsOpen)
 			{
-				_invalidatedWhileOpenCount++;
+				_log.InvalidatedWhileOpenCount++;
 				_logger?.Error(
 					$"World map chunk ({chunk.TileX}, {chunk.TileY}) invalidated WHILE OPEN - " +
 					"this should be impossible under snapshot semantics; please report this line.");
 			}
 
-			if (_invalidationLogCount < 25)
+			if (_log.InvalidationLogCount < 25)
 			{
-				_invalidationLogCount++;
+				_log.InvalidationLogCount++;
 				_logger?.Info(
 					$"World map chunk ({chunk.TileX}, {chunk.TileY}) invalidated by checksum " +
-					$"(#{_invalidationLogCount} this world, tiles-present was {chunk.HasTileFraction:P0}, now {CountHasTileFraction(chunk):P0}) " +
+					$"(#{_log.InvalidationLogCount} this world, tiles-present was {chunk.HasTileFraction:P0}, now {CountHasTileFraction(chunk):P0}) " +
 					"and queued for re-render.");
 			}
 
 			// Tiles in this chunk changed since it was rendered: drop the stale
 			// image; UpdateWork will re-render it (nearest-first) right away.
-			// Note: _buildCompletionLogged is deliberately NOT reset here, so the
+			// Note: _log.BuildCompletionLogged is deliberately NOT reset here, so the
 			// completion line is logged once per world with the true elapsed time
 			// instead of repeating after every single-chunk re-render.
 			chunk.Texture.Dispose();
