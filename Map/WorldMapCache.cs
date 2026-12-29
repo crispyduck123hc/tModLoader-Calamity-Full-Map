@@ -157,6 +157,13 @@ namespace CalamityFullMap.Map
 
 			LogHeartbeatIfDue(mapIsOpen);
 
+			// Apply any completed server snapshots first (Phase 5): filling an empty
+			// chunk with real data is the same kind of pop-in as first-load rendering,
+			// never a change to an already-real chunk (merge rules in
+			// ServerSnapshotInbox.cs). Runs while open or closed; checksum-driven
+			// invalidation below remains closed-only (snapshot semantics).
+			DrainServerSnapshots();
+
 			ClearExpiredRenderFailures();
 
 			double budgetMs = mapIsOpen ? BudgetMillisecondsWhileOpen : BudgetMillisecondsWhileClosed;

@@ -134,6 +134,7 @@ namespace CalamityFullMap.Systems
 			_userInterface.Recalculate();
 			_mapState.ResetViewToFitPlayer();
 			Cache?.NotifyMapOpened();
+			Cache?.RequestServerReveal();
 		}
 
 		internal void Hide()
