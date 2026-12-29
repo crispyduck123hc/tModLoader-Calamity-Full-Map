@@ -36,6 +36,46 @@ namespace CalamityFullMap.Map
 				return;
 			}
 
+			// Server-snapshot chunks: the stored checksum is the *client* tile hash
+			// captured when the snapshot was applied (see ServerSnapshotInbox).
+			// While client tiles stay as they were, keep the snapshot. Once real
+			// tiles sync in locally, promote: drop the snapshot texture and let the
+			// normal missing-chunk path re-render from live client tiles.
+			if (chunk.Source == MapChunkSource.ServerSnapshot)
+			{
+				ulong clientChecksum = ComputeChecksum(chunk);
+				if (clientChecksum == chunk.Checksum)
+				{
+					return;
+				}
+
+				// Promote only once the client's own tile density has caught up to
+				// the snapshot's (HasTileFraction holds the snapshot's fraction for
+				// ServerSnapshot chunks). A partially synced chunk is typically
+				// well below its snapshot density; promoting then would re-render
+				// the incomplete client data and bring the hole back.
+				float fractionNow = CountHasTileFraction(chunk);
+				if (fractionNow >= chunk.HasTileFraction - 0.02f)
+				{
+					_logger?.Info(
+						$"World map chunk ({chunk.TileX}, {chunk.TileY}) promoted from server snapshot to client tiles " +
+						$"(tiles-present was {chunk.HasTileFraction:P0}, now {fractionNow:P0}).");
+					chunk.Texture?.Dispose();
+					chunk.Texture = null;
+					chunk.Source = MapChunkSource.Unknown;
+					_renderedCount--;
+				}
+				else
+				{
+					// Client data changed but has not caught up to the snapshot yet
+					// (partial sync): adopt the new baseline hash, keep the snapshot
+					// texture and its density as the promotion target.
+					chunk.Checksum = clientChecksum;
+				}
+
+				return;
+			}
+
 			if (ComputeChecksum(chunk) == chunk.Checksum)
 			{
 				return;
@@ -90,6 +130,7 @@ namespace CalamityFullMap.Map
 			// instead of repeating after every single-chunk re-render.
 			chunk.Texture.Dispose();
 			chunk.Texture = null;
+			chunk.Source = MapChunkSource.Unknown;
 			_renderedCount--;
 		}
 		private float CountHasTileFraction(MapChunk chunk)

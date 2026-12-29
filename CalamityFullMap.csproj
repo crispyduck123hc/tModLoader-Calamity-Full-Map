@@ -13,4 +13,12 @@
 		
 	</ItemGroup>
 
+	<!-- Local test harness lives in .tests/ (gitignored, run manually via
+	     dotnet run on .tests/MapModTests.csproj). Exclude it from the mod
+	     compilation and packaging; tModLoader also skips dot-folders. -->
+	<ItemGroup>
+		<Compile Remove=".tests/**/*.cs" />
+		<None Remove=".tests/**/*" />
+	</ItemGroup>
+
 </Project>

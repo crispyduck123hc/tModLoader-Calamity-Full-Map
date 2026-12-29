@@ -94,6 +94,7 @@ namespace CalamityFullMap.Map
 			chunk.Texture = newTexture;
 			chunk.Checksum = checksum;
 			chunk.RenderedTimestamp = Stopwatch.GetTimestamp();
+			chunk.Source = IsLikelyUnsyncedFromClient(chunk) ? MapChunkSource.EmptyClient : MapChunkSource.ClientLive;
 
 			if (_renderedCount < _chunks.Length)
 			{
@@ -122,6 +123,7 @@ namespace CalamityFullMap.Map
 
 				chunk.Texture?.Dispose();
 				chunk.Texture = null;
+				chunk.Source = MapChunkSource.Unknown;
 				chunk.RenderFailed = true;
 				chunk.RetryAfterTimestamp = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 60;
 
@@ -132,6 +134,18 @@ namespace CalamityFullMap.Map
 					_renderedCount++;
 				}
 			}
+		}
+
+		/// <summary>
+		/// Heuristic for classifying a freshly client-rendered chunk: essentially
+		/// no solid tiles at any depth means the section probably has not synced
+		/// yet (or is legitimately empty sky/cave, in which case a server snapshot
+		/// of the same emptiness is harmless). Such chunks are eligible to be
+		/// overridden by a server snapshot. See ChunkClassification.
+		/// </summary>
+		private static bool IsLikelyUnsyncedFromClient(MapChunk chunk)
+		{
+			return ChunkClassification.IsLikelyUnsynced(chunk.HasTileFraction);
 		}
 
 		/// <summary>Re-enable chunks whose render-failure retry delay has expired.</summary>

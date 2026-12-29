@@ -52,8 +52,7 @@ namespace CalamityFullMap.Map
 				$"World map cache grid built for '{_worldName}' ({_worldTilesX}x{_worldTilesY} tiles, {_chunks.Length} chunks, " +
 				$"main thread captured: {_mainThreadId}, netMode: {Main.netMode}, dedServ: {Main.dedServ}, " +
 				$"isListeningServerInProcess: {Netplay.IsListening}). " +
-				"isListeningServerInProcess=true means Host & Play (server also runs in this process); " +
-				"the client tile copy may still only contain sections synced around players - compare tile-density samples.");
+				"Host & Play launches a separate server process (Main.tServer); this client only holds synced sections - compare tile-density samples.");
 		}
 
 		/// <summary>
@@ -86,9 +85,42 @@ namespace CalamityFullMap.Map
 				$"World map heartbeat (open={mapIsOpen}): rendered {_renderedCount}/{_chunks.Length}, " +
 				$"missing={_chunks.Length - _renderedCount}, renderedWhileOpen total={_log.RenderedWhileOpenCount}, " +
 				$"invalidations since last heartbeat={_log.InvalidationsSinceHeartbeat}, total invalidated={_log.TotalInvalidatedCount}, " +
-				$"invalidatedWhileOpen={_log.InvalidatedWhileOpenCount}, quarantined chunks={quarantinedCount}.");
+				$"invalidatedWhileOpen={_log.InvalidatedWhileOpenCount}, quarantined chunks={quarantinedCount}, " +
+				$"bottomCornerSolidNow={SampleBottomCornerSolidNow():P0}.");
 			_log.InvalidationsSinceHeartbeat = 0;
 		}
+		/// <summary>
+		/// Diagnostic resample: solid-tile share of the bottom-left 256×256 corner
+		/// *right now* (not the fraction stored at render time). Tracked in every
+		/// heartbeat to show whether distant client tiles ever arrive while the
+		/// player stays in one place, and to distinguish that from render-time data.
+		/// </summary>
+		private float SampleBottomCornerSolidNow()
+		{
+			if (_worldTilesX <= 0 || _worldTilesY <= 0)
+			{
+				return 0f;
+			}
+
+			int width = Math.Min(ChunkSizeTiles, _worldTilesX);
+			int height = Math.Min(ChunkSizeTiles, _worldTilesY);
+			int startY = _worldTilesY - height;
+			int solid = 0;
+
+			for (int y = startY; y < startY + height; y++)
+			{
+				for (int x = 0; x < width; x++)
+				{
+					if (Main.tile[x, y].HasTile)
+					{
+						solid++;
+					}
+				}
+			}
+
+			return (float)solid / (width * height);
+		}
+
 		private void LogBuildCompletionOnce()
 		{
 			if (_log.BuildCompletionLogged)
