@@ -39,6 +39,37 @@ namespace CalamityFullMap.Map
 			}
 		}
 
+		/// <summary>
+		/// FNV-1a hash over a chunk's fields using the same field packing as
+		/// WorldMapCache.MixChecksum, so a hash computed from server-sent fields can
+		/// be compared directly with the client's checksum over its own tiles.
+		/// Used both to dedupe unchanged chunks server-side and to decide client-side
+		/// whether a snapshot actually differs from live client data.
+		/// </summary>
+		public static ulong ComputeFieldsChecksum(TileField[] fields)
+		{
+			ulong checksum = 1469598103934665603UL;
+
+			foreach (TileField field in fields)
+			{
+				ulong value = field.Type
+					| ((ulong)field.Wall << 20)
+					| ((ulong)field.LiquidType << 40)
+					| ((ulong)field.Paint << 44)
+					| ((ulong)field.WallPaint << 52);
+
+				if (field.HasTile)
+				{
+					value |= 1UL << 39;
+				}
+
+				checksum ^= value;
+				checksum *= 1099511628211UL;
+			}
+
+			return checksum;
+		}
+
 		public static TileField[] Decode(BinaryReader reader, int expectedCount)
 		{
 			var tiles = new TileField[expectedCount];

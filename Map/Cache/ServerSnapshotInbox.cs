@@ -37,6 +37,7 @@ namespace CalamityFullMap.Map
 			public int Width;
 			public int Height;
 			public float SolidFraction;
+			public ulong FieldsChecksum;
 			public TileField[] Tiles;
 			public bool[] RowDone;
 			public int RowsCompleted;
@@ -52,7 +53,7 @@ namespace CalamityFullMap.Map
 		/// When every row of the chunk has arrived, the completed snapshot is queued
 		/// for application on the main thread.
 		/// </summary>
-		internal void EnqueueServerStrip(long sequence, int chunkTileX, int chunkTileY, int width, int height, float solidFraction, int rowStart, int rowCount, TileField[] stripTiles)
+		internal void EnqueueServerStrip(long sequence, ulong fieldsChecksum, int chunkTileX, int chunkTileY, int width, int height, float solidFraction, int rowStart, int rowCount, TileField[] stripTiles)
 		{
 			ServerChunkSnapshot completed = null;
 
@@ -67,6 +68,7 @@ namespace CalamityFullMap.Map
 						Width = width,
 						Height = height,
 						SolidFraction = solidFraction,
+						FieldsChecksum = fieldsChecksum,
 						Tiles = new TileField[width * height],
 						RowDone = new bool[height],
 					};
@@ -101,6 +103,7 @@ namespace CalamityFullMap.Map
 						Height = height,
 						Sequence = sequence,
 						SolidFraction = solidFraction,
+						FieldsChecksum = assembly.FieldsChecksum,
 						Tiles = assembly.Tiles,
 					};
 				}
@@ -144,10 +147,14 @@ namespace CalamityFullMap.Map
 				return;
 			}
 
-			if (chunk.Source == MapChunkSource.ClientLive)
+			if (chunk.Source == MapChunkSource.ClientLive && ComputeChecksum(chunk) == snapshot.FieldsChecksum)
 			{
-				return; // live client tiles are fresher than any snapshot
+				return; // client tiles already match the snapshot exactly - keep the live texture
 			}
+
+			// Otherwise fall through and apply: for ClientLive this means the client
+			// data is partial or stale compared with the server (hashes differ),
+			// which is exactly the partially-synced case the snapshot must fix.
 
 			if (chunk.Source == MapChunkSource.ServerSnapshot && snapshot.Sequence <= chunk.ServerSequence)
 			{
@@ -210,10 +217,13 @@ namespace CalamityFullMap.Map
 		}
 
 		/// <summary>
-		/// Ask the server for snapshots of the chunks this client is missing
-		/// (unknown or rendered-from-empty). Called on map open; a no-op in
-		/// single-player and when nothing is missing. The server queues exactly
-		/// the requested chunks, nearest first (see ServerRevealSystem).
+		/// Ask the server for snapshots of **all** chunks. Called on map open; a
+		/// no-op in single-player. Density-based eligibility cannot distinguish a
+		/// fully synced sparse chunk from a partially synced one, so completeness
+		/// is decided by content hashes instead: the server skips chunks whose hash
+		/// it already sent to this client unchanged, and the client keeps its live
+		/// texture whenever its tile hash matches the snapshot's. The server queues
+		/// the requested chunks nearest first (see ServerRevealSystem).
 		/// </summary>
 		internal void RequestServerReveal()
 		{
@@ -225,14 +235,10 @@ namespace CalamityFullMap.Map
 			// NOTE: Host & Play in this tModLoader version launches the server as a
 			// separate process (Main.tServer), so requests must go over the network
 			// like any remote client - there is no shared in-process queue to use.
-			var needed = new List<short>();
+			var needed = new List<short>(_chunks.Length);
 			for (int i = 0; i < _chunks.Length; i++)
 			{
-				MapChunk chunk = _chunks[i];
-				if (chunk.Source == MapChunkSource.Unknown || chunk.Source == MapChunkSource.EmptyClient)
-				{
-					needed.Add((short)i);
-				}
+				needed.Add((short)i);
 			}
 
 			if (needed.Count == 0)
@@ -254,7 +260,7 @@ namespace CalamityFullMap.Map
 			}
 
 			packet.Send();
-			_logger?.Debug($"Requested {needed.Count} missing chunks from the server (server-assisted reveal).");
+			_logger?.Debug($"Requested all {needed.Count} chunks from the server for hash-verified reveal (server dedupes unchanged chunks).");
 		}
 	}
 }
