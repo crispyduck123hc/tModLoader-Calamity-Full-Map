@@ -50,6 +50,7 @@ namespace CalamityFullMap.Systems
 			public List<int> Queue = new();
 			public int Index;
 			public readonly Dictionary<int, long> Sequences = new();
+			public readonly Dictionary<int, ulong> SentHashes = new(); // last fields-hash sent per chunk (dedupe)
 			public bool LoggedFirstSend;
 		}
 
@@ -312,7 +313,6 @@ namespace CalamityFullMap.Systems
 				while (true)
 				{
 					int chunkIndex;
-					long sequence;
 
 					lock (_clientsLock)
 					{
@@ -323,16 +323,13 @@ namespace CalamityFullMap.Systems
 						}
 
 						chunkIndex = state.Queue[state.Index++];
-						state.Sequences.TryGetValue(chunkIndex, out long previousSequence);
-						sequence = previousSequence + 1;
-						state.Sequences[chunkIndex] = sequence;
 					}
 
 					try
 					{
-						SendChunk(whoAmI, chunkIndex, sequence);
+						bool sent = SendChunk(whoAmI, chunkIndex, state);
 
-						if (!state.LoggedFirstSend)
+						if (sent && !state.LoggedFirstSend)
 						{
 							state.LoggedFirstSend = true;
 							Mod.Logger.Debug($"Server reveal: first chunk sent successfully to client {whoAmI}.");
@@ -357,7 +354,8 @@ namespace CalamityFullMap.Systems
 			}
 		}
 
-		private void SendChunk(int whoAmI, int chunkIndex, long sequence)
+		/// <summary>Returns true if the chunk was actually sent (false when deduped as unchanged for this client).</summary>
+		private bool SendChunk(int whoAmI, int chunkIndex, ClientRevealState state)
 		{
 			int chunksX = (Main.maxTilesX + ChunkSizeTiles - 1) / ChunkSizeTiles;
 			int chunkX = chunkIndex % chunksX;
@@ -385,6 +383,21 @@ namespace CalamityFullMap.Systems
 			}
 
 			float solidFraction = (float)solidCount / (width * height);
+			ulong fieldsChecksum = TileFieldRleCodec.ComputeFieldsChecksum(fields);
+			long sequence;
+
+			lock (_clientsLock)
+			{
+				if (state.SentHashes.TryGetValue(chunkIndex, out ulong previouslySentHash) && previouslySentHash == fieldsChecksum)
+				{
+					return false; // unchanged since last send to this client
+				}
+
+				state.SentHashes[chunkIndex] = fieldsChecksum;
+				state.Sequences.TryGetValue(chunkIndex, out long previousSequence);
+				sequence = previousSequence + 1;
+				state.Sequences[chunkIndex] = sequence;
+			}
 
 			for (int rowStart = 0; rowStart < height; rowStart += StripRows)
 			{
@@ -393,6 +406,7 @@ namespace CalamityFullMap.Systems
 				using ModPacket packet = Mod.GetPacket();
 				packet.Write(global::CalamityFullMap.CalamityFullMap.PacketRevealStrip);
 				packet.Write(sequence);
+				packet.Write(fieldsChecksum);
 				packet.Write(tileX);
 				packet.Write(tileY);
 				packet.Write((short)width);
@@ -408,6 +422,8 @@ namespace CalamityFullMap.Systems
 
 				packet.Send(whoAmI, -1);
 			}
+
+			return true;
 		}
 	}
 }
