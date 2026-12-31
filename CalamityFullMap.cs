@@ -33,13 +33,13 @@ namespace CalamityFullMap
 
 		public override void Load()
 		{
-			// Default is the `~ key (top-left of most keyboards), deliberately NOT M:
+			// Default is the Z key, deliberately NOT M:
 			// M is the built-in fullscreen-map key, and binding both to M would make the
 			// game and this mod toggle the map twice in the same update, cancelling out.
 			// Users can change this at any time in Settings > Keybinds; the new choice is
 			// remembered by tModLoader. Avoid reassigning it to the same key as the
 			// built-in fullscreen map for the reason above.
-			ToggleMapKey = KeybindLoader.RegisterKeybind(this, "ShowFullWorldMap", Keys.OemTilde);
+			ToggleMapKey = KeybindLoader.RegisterKeybind(this, "ShowFullWorldMap", Keys.Z);
 		}
 
 		/// <summary>
