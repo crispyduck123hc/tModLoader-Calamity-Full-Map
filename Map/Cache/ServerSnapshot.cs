@@ -16,6 +16,7 @@ namespace CalamityFullMap.Map
 		public int Height;
 		public long Sequence;
 		public float SolidFraction;
+		public ulong FieldsChecksum; // hash of Tiles, comparable to the client's tile checksum
 		public TileField[] Tiles; // row-major, length Width * Height
 	}
 }

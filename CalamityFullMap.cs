@@ -46,7 +46,7 @@ namespace CalamityFullMap
 		/// Phase 5 packets. RequestReveal travels client → server; RevealStrip travels
 		/// server → one client. Binary layouts must match the writers exactly:
 		/// RequestReveal: [count:int32][chunk indices:int16 each]
-		/// RevealStrip: [sequence:int64][chunkTileX:int32][chunkTileY:int32][width:int16]
+		/// RevealStrip: [sequence:int64][fieldsChecksum:uint64][chunkTileX:int32][chunkTileY:int32][width:int16]
 		///   [height:int16][solidFraction:float][rowStart:int16][rowCount:int16]
 		///   then RLE runs until rowCount*width tiles are filled, each run:
 		///   [count:uint16][type:uint16][wall:uint16][frameX:int16][frameY:int16]
@@ -87,6 +87,7 @@ namespace CalamityFullMap
 			if (packetType == PacketRevealStrip)
 			{
 				long sequence = reader.ReadInt64();
+				ulong fieldsChecksum = reader.ReadUInt64();
 				int chunkTileX = reader.ReadInt32();
 				int chunkTileY = reader.ReadInt32();
 				int width = reader.ReadInt16();
@@ -106,7 +107,7 @@ namespace CalamityFullMap
 				}
 
 				ModContent.GetInstance<MapUISystem>()?.Cache?.EnqueueServerStrip(
-					sequence, chunkTileX, chunkTileY, width, height, solidFraction, rowStart, rowCount, stripTiles);
+					sequence, fieldsChecksum, chunkTileX, chunkTileY, width, height, solidFraction, rowStart, rowCount, stripTiles);
 			}
 		}
 
